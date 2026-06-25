@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription - DroitBot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <form class="card" action="/inscription" method="POST">
+
+        <h2>Créer un compte</h2>
+
+        <input type="text" name="nom" placeholder="Nom" required>
+
+        <input type="text" name="prenom" placeholder="Prénom" required>
+
+        <input type="email" name="email" placeholder="Email" required>
+
+        <input type="password" name="password" placeholder="Mot de passe" required>
+
+        <input type="password" name="confirm_password" placeholder="Confirmer le mot de passe" required>
+
+        <button type="submit">S'inscrire</button>
+
+        <p>
+            Déjà inscrit ?
+            <a href="/connexion">Connexion</a>
+        </p>
+
+    </form>
+
+</div>
+
+</body>
+</html>

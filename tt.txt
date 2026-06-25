@@ -1,0 +1,249 @@
+const gc = new GameCanvas();
+
+const mouseCollider = new SphereCollider();
+const colliders = [ mouseCollider ];
+
+const res = 21;
+const points = [];
+const edges = [];
+createCloth(res, points, edges);
+
+const scale = 20;
+const gravity = -9.82;
+const deltaTime = 1 / 60;
+let time = 0;
+
+function update() {
+  // Hold space to compare the serial implementation.
+  // The serial version gives similar results to the GPU friendly version
+  const useSerial = key("Space");
+  
+  if (useSerial) {
+    for (const edge of edges) {
+      const dir = Vector2D.subtract(edge.a.position, edge.b.position);
+      const len = Vector2D.length(dir);
+      const force = dir.multiply(1 / len * (len - edge.distance) / 2 * edge.stiffness);
+
+      if (!edge.a.pinned) edge.a.position.subtractTo(force);
+      if (!edge.b.pinned) edge.b.position.addTo(force);
+    }
+    
+    for (const point of points) {
+      if (point.pinned) {
+        continue;
+      }
+      for (const collider of colliders) {
+        const normal = new Vector2D();
+        const depth = collider.collide(point.position, normal);
+        if (depth > 0) {
+          point.position.addTo(normal.multiply(depth));
+        }
+      }
+    }
+  }
+  else {
+    for (let i = 0; i < 10; i++) {
+      for (const edge of edges) {
+        const dir = Vector2D.subtract(edge.a.position, edge.b.position);
+        const len = Vector2D.length(dir);
+        const force = dir.multiply(1 / len * (len - edge.distance) / 2 * edge.stiffness / 10);
+        edge.force = force;
+      }
+
+      for (const point of points) {
+        if (point.pinned) {
+          continue;
+        }
+        for (const edge of point.connectedEdges) {
+          const f = edge.force.multiply(edge.a === point ? -1 : 1);
+          point.position.addTo(f);
+        }
+        for (const collider of colliders) {
+          const normal = new Vector2D();
+          const depth = collider.collide(point.position, normal);
+          if (depth > 0) {
+            point.position.addTo(normal.multiply(depth));
+          }
+        }
+      }
+    }
+  }
+
+  for (const point of points) {
+    if (point.pinned) {
+      point.position.x = point.initPosition.x + Math.cos(time * 3);
+      continue;
+    }
+    
+    const velocity = point.position.subtract(point.lastPosition);
+    velocity.y += gravity * Math.pow(deltaTime, 2);
+    
+    point.lastPosition = point.position.copy();
+    point.position = point.position.add(velocity);
+  }
+  
+  time += deltaTime;
+}
+
+loop();
+function loop() {
+  clearScreen();
+  
+  mouseCollider.position.x = (mouse.x - width / 2) / scale;
+  mouseCollider.position.y = -(mouse.y - height / 2) / scale;
+  
+  update();
+  
+  for (const edge of edges) {
+    line(
+      width / 2 + edge.a.position.x * scale, height / 2 - edge.a.position.y * scale,
+      width / 2 + edge.b.position.x * scale, height / 2 - edge.b.position.y * scale,
+      2, "black"
+    );
+  }
+  
+  for (const point of points) {
+    let color = "red";
+    const normal = new Vector2D();
+    if (mouseCollider.collide(point.position, normal) > 0) {
+      color = "lime";
+    }
+    
+    circle(width / 2 + point.position.x * scale, height / 2 - point.position.y * scale, 5, color);
+  }
+  
+  circle(width / 2 + mouseCollider.position.x * scale, height / 2 - mouseCollider.position.y * scale, mouseCollider.radius * scale, "transparent", "black");
+  
+  requestAnimationFrame(loop);
+}
+
+function Point(p, pinned) {
+  this.initPosition = p.copy();
+  this.position = p.copy();
+  this.lastPosition = p.copy();
+  this.pinned = pinned;
+  this.connectedEdges = [];
+}
+
+function Edge(a, b) {
+  a.connectedEdges.push(this);
+  b.connectedEdges.push(this);
+  
+  this.a = a;
+  this.b = b;
+  this.distance = Vector2D.distance(a.position, b.position);
+  this.stiffness = 0.6;
+  this.force = Vector2D.zero();
+}
+
+function SphereCollider() {
+  this.position = new Vector2D(-1000, -1000);
+  this.radius = 2;
+  
+  this.collide = function(p, outNormal) {
+    const d = p.subtract(this.position);
+    const len = Vector2D.length(d);
+    outNormal.set(d.divide(len));
+    
+    return this.radius - len;
+  }
+}
+
+function createCloth(size, points, edges) {
+  for (let i = 0; i < size; i++) {
+    for (let j = 0; j < size; j++) {
+      const point = new Point(new Vector2D(j - size / 2, -i + size / 2), i === 0 && j % 5 === 0);
+      points.push(point);
+    }
+  }
+
+  for (let i = 0; i < size; i++) {
+    for (let j = 0; j < size; j++) {
+      if (j < size - 1) {
+        edges.push(new Edge(
+          points[j + i * size],
+          points[j + i * size + 1],
+        ));
+      }
+
+      if (i < size - 1) {
+        edges.push(new Edge(
+          points[j + i * size],
+          points[j + (i + 1) * size],
+        ));
+      }
+    }
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@app.route("/chat", methods=["POST"])
+def chat():
+
+    question = request.form["message"]
+    print("QUESTION :", question)
+
+    conn = psycopg2.connect(
+        host="localhost",
+        database="droitbot_db",
+        user="postgres",
+        password="ZONGOT"
+    )
+
+    cur = conn.cursor()
+
+    # Recherche dans la table lois
+    cur.execute("""
+    SELECT reponse
+    FROM lois
+    WHERE POSITION(LOWER(mot_cle) IN LOWER(%s)) > 0
+    LIMIT 1
+    """, (question,))
+
+    resultat = cur.fetchone()
+    print("RESULTAT :", resultat)
+
+    if resultat:
+        reponse = resultat[0]
+    else:
+        reponse = "Je n'ai trouvé aucune information juridique concernant votre question."
+
+    cur.close()
+    conn.close()
+
+    # Historique des messages
+    if "messages" not in session:
+        session["messages"] = []
+
+    messages = session["messages"]
+
+    messages.append({
+        "role": "user",
+        "text": question
+    })
+
+    messages.append({
+        "role": "bot",
+        "text": reponse
+    })
+
+    session["messages"] = messages
+
+    return render_template(
+        "acceuil.html",
+        messages=session["messages"]
+    )

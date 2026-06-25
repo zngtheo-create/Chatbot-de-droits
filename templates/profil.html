@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Profil - DroitBot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='profil.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <form action="/update_profile" method="POST" class="card">
+
+        <h2>Mon Profil</h2>
+
+        <div class="profile-header">
+
+            <img src="{{ url_for('static', filename='images/default-user.png') }}"
+                 alt="Photo de profil"
+                 class="profile-picture">
+
+        </div>
+
+        <label>Nom</label>
+        <input type="text" value="{{ utilisateur[1] }}" readonly>
+
+        <label>Prénom</label>
+        <input type="text" value="{{ utilisateur[2] }}" readonly>
+
+        <label>Email</label>
+        <input type="email" value="{{ utilisateur[3] }}" readonly>
+
+        <label>Téléphone</label>
+        <input type="text"
+               name="telephone"
+               value="{{ utilisateur[5] if utilisateur[5] else '' }}">
+
+        <label>Nationalité</label>
+        <input type="text"
+               name="nationalite"
+               value="{{ utilisateur[6] if utilisateur[6] else '' }}">
+
+        <label>Adresse</label>
+        <input type="text"
+               name="adresse"
+               value="{{ utilisateur[7] if utilisateur[7] else '' }}">
+
+        <button type="submit">
+            💾Enregistrer
+        </button>
+<button type="submit">
+
+        <a href="/logout" class="btn-logout">
+            🚪Déconnexion
+        </a>
+</button>
+
+<button type="submit">
+    <a href="/acceuil" class="btn-retour">
+            ← Retour au chatbot
+        </a>
+</button>
+    </form>
+
+</div>
+
+</body>
+</html>

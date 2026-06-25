@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatGPT Style Chatbot</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+
+    <a href="/nouvelle_discussion" class="new-chat">
+        + Nouvelle discussion
+    </a>
+
+    <div class="chat-history">
+
+        {% for conv in conversations %}
+        <div class="conversation-item">
+            <a href="/conversation/{{ conv[0] }}" class="chat-item">
+                {{ conv[1] }}
+            </a>
+
+            <a href="/supprimer_conversation/{{ conv[0] }}"
+               class="delete-btn">
+               🗑
+            </a>
+        </div>
+        {% endfor %}
+
+    </div>
+
+    <div class="user-box">
+        <a href="/profil">Mon Compte</a>
+    </div>
+
+</div>
+
+<!-- MAIN -->
+
+<div class="chat-container">
+
+    {% if messages %}
+
+        {% for msg in messages %}
+
+            <div class="message {{ msg.role }}">
+                {{ msg.text }}
+            </div>
+
+        {% endfor %}
+
+    {% endif %}
+
+</div>
+
+
+
+<div class="input-area">
+
+    <form action="/chat" method="POST">
+
+        <div class="input-box">
+
+            <input
+                type="text"
+                name="message"
+                placeholder="Envoyer un message..."
+                required
+            >
+
+            <button type="submit">
+                ➤
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+
+function scrollBas() {
+
+    let chat =
+        document.querySelector(".chat-container");
+
+    chat.scrollTop =
+        chat.scrollHeight;
+
+}
+
+window.onload = scrollBas;
+
+</script>
+
+</body>
+</html>
