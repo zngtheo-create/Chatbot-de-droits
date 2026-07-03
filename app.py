@@ -3,17 +3,25 @@ from flask_bcrypt import Bcrypt
 import psycopg2, re
 from nltk.tokenize import word_tokenize
 from nltk.corpus import stopwords
-
+from dotenv import load_dotenv
+import google.generativeai as genai
+import os
 
 # créer application Flask
 app = Flask(__name__)
+load_dotenv()
 bcrypt = Bcrypt(app)
-
 app.secret_key = "droitbot123"
 
 stop_words = set(stopwords.words('french'))
 
+genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+
+gemini = genai.GenerativeModel("gemini-2.5-flash")
+
 def nettoyer_texte(texte):
+    
+    
 
     texte = texte.lower()
     texte = texte.replace("l'", " ")
@@ -32,6 +40,37 @@ def nettoyer_texte(texte):
 
     return mots_utiles
 
+def demander_gemini(question):
+
+    prompt = f"""
+Tu es DroitBot, un assistant juridique spécialisé dans le droit burkinabè.
+
+Consignes :
+
+1. Réponds uniquement aux questions juridiques.
+2. Si la question ne concerne pas le droit, réponds uniquement :
+"Je suis spécialisé uniquement dans le domaine juridique."
+
+3. Si tu connais la réponse, explique-la clairement dans un langage simple.
+
+4. N'invente jamais un article de loi.
+
+5. Si tu ne connais pas le texte officiel, indique :
+"Cette réponse est une explication générale et ne remplace pas la consultation d'un texte officiel."
+
+6. Écris ton texte de manière concise et claire.
+
+Question :
+{question}
+"""
+
+    try:
+        response = gemini.generate_content(prompt)
+        return response.text
+
+    except Exception:
+        return "Impossible de contacter Gemini."
+
 # page principale
 @app.route("/")
 def home():
@@ -40,17 +79,36 @@ def home():
 
 # por la connexion et linscription
 
-
-
 @app.route("/inscription", methods=["GET", "POST"])
 def inscription():
 
     if request.method == "POST":
 
-        nom = request.form["nom"]
-        prenom = request.form["prenom"]
-        email = request.form["email"]
+        nom = request.form["nom"].strip()
+        prenom = request.form["prenom"].strip()
+        email = request.form["email"].strip().lower()
+
         password = request.form["password"]
+        confirm_password = request.form["confirm_password"]
+
+        # Vérification des mots de passe
+
+        if password != confirm_password:
+
+            flash("Les mots de passe ne correspondent pas.", "error")
+
+            return redirect(url_for("inscription"))
+
+        # Vérification de la force du mot de passe
+
+        regex = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.#_-]).{8,}$"
+
+        if not re.match(regex, password):
+
+            flash("Mot de passe trop faible.", "error")
+
+            return redirect(url_for("inscription"))
+
         password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
 
         conn = psycopg2.connect(
@@ -62,29 +120,37 @@ def inscription():
 
         cur = conn.cursor()
 
-        # Vérifier si l'email existe déjà
+        # Vérifier si le mail existe
+
         cur.execute("""
-            SELECT id
-            FROM utilisateurs
-            WHERE email = %s
-        """, (email,))
+        SELECT id
+        FROM utilisateurs
+        WHERE email=%s
+        """,(email,))
 
         if cur.fetchone():
+
             cur.close()
             conn.close()
-            return "Cet email existe déjà."
 
-        # Si l'email n'existe pas, on enregistre l'utilisateur
+            flash("Cette adresse e-mail est déjà utilisée.", "error")
+
+            return redirect(url_for("inscription"))
+
+        # Enregistrement
+
         cur.execute("""
-            INSERT INTO utilisateurs
-            (nom, prenom, email, password)
-            VALUES (%s, %s, %s, %s)
-        """, (nom, prenom, email, password_hash))
+        INSERT INTO utilisateurs
+        (nom,prenom,email,password)
+        VALUES(%s,%s,%s,%s)
+        """,(nom,prenom,email,password_hash))
 
         conn.commit()
 
         cur.close()
         conn.close()
+
+        flash("Compte créé avec succès. Vous pouvez vous connecter.", "success")
 
         return redirect(url_for("connexion"))
 
@@ -96,7 +162,7 @@ def connexion():
 
     if request.method == "POST":
 
-        email = request.form["email"]
+        email = request.form["email"].strip().lower()
         password = request.form["password"]
 
         conn = psycopg2.connect(
@@ -109,30 +175,38 @@ def connexion():
         cur = conn.cursor()
 
         cur.execute("""
-            SELECT id, nom, password
-            FROM utilisateurs
-            WHERE email = %s
-        """, (email,))
+        SELECT id,nom,password
+        FROM utilisateurs
+        WHERE email=%s
+        """,(email,))
 
         utilisateur = cur.fetchone()
 
         cur.close()
         conn.close()
 
-        if utilisateur:
+        if utilisateur is None:
 
-            user_id = utilisateur[0]
-            nom = utilisateur[1]
-            password_hash = utilisateur[2]
+            flash("Adresse e-mail ou mot de passe incorrect.", "error")
 
-            if bcrypt.check_password_hash(password_hash, password):
+            return redirect(url_for("connexion"))
 
-                session["user_id"] = user_id
-                session["nom"] = nom
+        user_id = utilisateur[0]
+        nom = utilisateur[1]
+        password_hash = utilisateur[2]
 
-                return redirect(url_for("acceuil"))
+        if not bcrypt.check_password_hash(password_hash,password):
 
-        return "Email ou mot de passe incorrect."
+            flash("Adresse e-mail ou mot de passe incorrect.", "error")
+
+            return redirect(url_for("connexion"))
+
+        session["user_id"] = user_id
+        session["nom"] = nom
+
+        flash(f"Bienvenue {nom} !", "success")
+
+        return redirect(url_for("acceuil"))
 
     return render_template("connexion.html")
 
@@ -300,9 +374,51 @@ WHERE conversation_id = %s
             reponse = texte
             break
 
-    # ==========================
-    # RECHERCHE DANS LES ARTICLES
-    # ==========================
+   # ==========================
+# RECHERCHE DES DEMARCHES ADMINISTRATIVES
+# ==========================
+
+        if reponse is None:
+
+            cur.execute("""
+            SELECT titre, mot_cle, description, pieces, lieu, delai
+            FROM demarches_administratives
+            """)
+
+            demarches = cur.fetchall()
+
+            meilleur_score = 0
+
+            for titre, mot_cle, description, pieces, lieu, delai in demarches:
+
+                mots_bdd = nettoyer_texte(mot_cle)
+
+                score = 0
+
+                for mot in mots_question:
+
+                    if mot in mots_bdd:
+                        score += 1
+
+                        if score > meilleur_score:
+
+                            meilleur_score = score
+
+                            reponse = f"""
+<div class="info-box">
+    <h3>📄 {titre}</h3>
+
+    <p><strong>Description :</strong> {description}</p>
+
+    <p><strong>Pièces à fournir :</strong> {pieces}</p>
+
+    <p><strong>Lieu :</strong> {lieu}</p>
+
+    <p><strong>Délai :</strong> {delai}</p>
+</div>
+"""
+
+
 # ==========================
 # RECHERCHE DANS LES ARTICLES
 # ==========================
@@ -406,7 +522,7 @@ Source : {source}
 
     if reponse is None:
 
-        reponse = "Je n'ai trouvé aucune information juridique concernant votre question."
+        reponse = demander_gemini(question)
 
     
 
@@ -653,6 +769,13 @@ def update_profile():
 
     return redirect(url_for("acceuil"))
 
+@app.route("/dashboard")
+def dashboard():
+
+    if "user_id" not in session:
+        return redirect(url_for("connexion"))
+
+    return render_template("dashboard.html")
 
 # lancer serveur
 if __name__ == "__main__":

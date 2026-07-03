@@ -13,6 +13,19 @@
     <form class="card" action="/inscription" method="POST">
 
         <h2>Créer un compte</h2>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+
+                    {% for category, message in messages %}
+
+            <div class="alert {{ category }}">
+                 {{ message }}
+            </div>
+
+                    {% endfor %}
+
+                    {% endif %}
+                    {% endwith %}
 
         <input type="text" name="nom" placeholder="Nom" required>
 
@@ -20,8 +33,24 @@
 
         <input type="email" name="email" placeholder="Email" required>
 
-        <input type="password" name="password" placeholder="Mot de passe" required>
-
+        <input
+                type="password"
+                name="password"
+                placeholder="Mot de passe"
+                minlength="8"
+                pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.#_-])[A-Za-z\d@$!%*?&.#_-]{8,}$"
+                title="Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule, un chiffre et un caractère spécial."
+                required>
+                <small class="password-info">
+                    Le mot de passe doit contenir :
+                    <ul>
+                            <li>Au moins 8 caractères</li>
+                            <li>Une lettre majuscule</li>
+                            <li>Une lettre minuscule</li>
+                            <li>Un chiffre</li>
+                            <li>Un caractère spécial (@, #, !, %, ...)</li>
+                    </ul>
+                </small>
         <input type="password" name="confirm_password" placeholder="Confirmer le mot de passe" required>
 
         <button type="submit">S'inscrire</button>

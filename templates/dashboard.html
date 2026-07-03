@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Tableau de bord - DroitBot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>📊 Tableau de bord</h1>
+
+    <div class="cards">
+
+        <div class="card">
+            <h2>👥 Utilisateurs</h2>
+            <h1>152</h1>
+            <p>Utilisateurs inscrits</p>
+        </div>
+
+        <div class="card">
+            <h2>💬 Questions</h2>
+            <h1>1268</h1>
+            <p>Questions posées</p>
+        </div>
+
+        <div class="card">
+            <h2>✅ Problèmes résolus</h2>
+            <h1>1142</h1>
+            <p>90%</p>
+        </div>
+
+        <div class="card">
+            <h2>😊 Satisfaction</h2>
+            <h1>95%</h1>
+            <p>Très satisfaits</p>
+        </div>
+
+    </div>
+
+    <h2>Satisfaction des utilisateurs</h2>
+
+    <table>
+
+        <tr>
+            <th>Indicateur</th>
+            <th>Valeur</th>
+        </tr>
+
+        <tr>
+            <td>Retours positifs</td>
+            <td>143</td>
+        </tr>
+
+        <tr>
+            <td>Retours négatifs</td>
+            <td>9</td>
+        </tr>
+
+        <tr>
+            <td>Questions résolues</td>
+            <td>1142</td>
+        </tr>
+
+        <tr>
+            <td>Taux de résolution</td>
+            <td>90%</td>
+        </tr>
+
+        <tr>
+            <td>Taux de satisfaction global</td>
+            <td>95%</td>
+        </tr>
+
+    </table>
+
+</div>
+
+</body>
+
+<footer class="dashboard-footer">
+
+    <a href="{{ url_for('acceuil') }}">
+        🏠 Accueil
+    </a>
+
+    <a href="{{ url_for('dashboard') }}">
+        📊 Tableau de bord
+    </a>
+
+    <a href=" ">
+        📧 Contact
+    </a>
+
+    <a href="{{ url_for('logout') }}">
+        🚪 Déconnexion
+    </a>
+
+</footer>
+
+</html>

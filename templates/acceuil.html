@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ChatGPT Style Chatbot</title>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='acceuil.css') }}">
 </head>
 <body>
 
@@ -35,8 +35,11 @@
 
     <div class="user-box">
         <a href="/profil">Mon Compte</a>
-    </div>
+    </div> <br>
 
+    <div class="user-box">
+        <a href="/dashboard">Dashboard</a>
+    </div>
 </div>
 
 <!-- MAIN -->
@@ -48,7 +51,8 @@
         {% for msg in messages %}
 
             <div class="message {{ msg.role }}">
-                {{ msg.text }}
+                
+                {{ msg.text|safe }}
             </div>
 
         {% endfor %}

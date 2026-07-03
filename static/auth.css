@@ -66,3 +66,35 @@ body{
     color:#21d07a;
     text-decoration:none;
 }
+
+.password-info{
+    color:#d6d6d6;
+    font-size:13px;
+    margin-bottom:15px;
+    display:block;
+}
+
+.password-info ul{
+    margin-left:18px;
+    margin-top:5px;
+}
+
+.alert{
+    padding:12px;
+    margin-bottom:15px;
+    border-radius:8px;
+    text-align:center;
+    font-weight:bold;
+}
+
+.alert.error{
+    background:#ffe5e5;
+    color:#c62828;
+    border:1px solid #ef9a9a;
+}
+
+.alert.success{
+    background:#e8f5e9;
+    color:#2e7d32;
+    border:1px solid #81c784;
+}
