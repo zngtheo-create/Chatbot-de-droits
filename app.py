@@ -60,6 +60,14 @@ Consignes :
 
 6. Écris ton texte de manière concise et claire.
 
+7. Réponds toujours :
+        - en français simple ;
+        - sans utiliser Markdown ;
+        - sans ** ;
+        - sans # ;
+        - sans tableaux ;
+        - avec des phrases courtes et des listes simples si nécessaire.
+
 Question :
 {question}
 """
